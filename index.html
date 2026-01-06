@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zihin Nefesi - Profesyonel Egzersiz</title>
+    <style>
+        :root {
+            --bg-color: #f8fafc;
+            --container-bg: #ffffff;
+            --primary-color: #3498db;
+            --text-color: #2c3e50;
+            --desc-color: #636e72;
+            --border-color: #dfe6e9;
+        }
+
+        /* Gece Modu Renkleri */
+        body.dark-mode {
+            --bg-color: #1a1a1a;
+            --container-bg: #2d2d2d;
+            --primary-color: #5dade2;
+            --text-color: #ecf0f1;
+            --desc-color: #bdc3c7;
+            --border-color: #444;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        .container {
+            text-align: center;
+            background: var(--container-bg);
+            padding: 2.5rem;
+            border-radius: 24px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            width: 90%;
+            max-width: 450px;
+            position: relative;
+        }
+
+        /* Gece Modu Butonu */
+        .mode-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            cursor: pointer;
+            background: none;
+            border: 1px solid var(--border-color);
+            padding: 5px 10px;
+            border-radius: 15px;
+            color: var(--text-color);
+            font-size: 0.8rem;
+        }
+
+        h1 { margin-top: 0; font-weight: 300; font-size: 1.8rem; }
+
+        .technique-select {
+            width: 100%;
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            background: var(--container-bg);
+            color: var(--text-color);
+            margin-bottom: 20px;
+            font-size: 1rem;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .circle-container {
+            position: relative;
+            width: 180px;
+            height: 180px;
+            margin: 20px auto;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .circle {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: var(--primary-color);
+            opacity: 0.2;
+            position: absolute;
+            transition: transform 1s linear;
+        }
+
+        .timer-display {
+            font-size: 3.5rem;
+            font-weight: bold;
+            z-index: 10;
+        }
+
+        .phase-label {
+            font-size: 1.4rem;
+            color: var(--primary-color);
+            font-weight: 600;
+            height: 40px;
+            margin-bottom: 5px;
+        }
+
+        .controls { margin: 20px 0; }
+        
+        .controls button {
+            padding: 12px 35px;
+            font-size: 1rem;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin: 5px;
+            font-weight: 600;
+        }
+
+        .btn-start { background-color: #2ecc71; color: white; }
+        .btn-stop { background-color: #e74c3c; color: white; }
+        button:disabled { background-color: #95a5a6; cursor: not-allowed; opacity: 0.6; }
+
+        .total-time {
+            font-size: 0.9rem;
+            color: var(--desc-color);
+            border-top: 1px solid var(--border-color);
+            padding-top: 15px;
+        }
+
+        .description-box {
+            background: rgba(0,0,0,0.03);
+            padding: 15px;
+            border-radius: 12px;
+            margin-top: 20px;
+            text-align: left;
+            font-size: 0.85rem;
+            color: var(--desc-color);
+            line-height: 1.5;
+        }
+
+        body.dark-mode .description-box {
+            background: rgba(255,255,255,0.05);
+        }
+
+        .description-box strong { color: var(--primary-color); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <button class="mode-toggle" onclick="toggleMode()" id="modeBtn">🌙 Gece Modu</button>
+    <h1>Zihin Nefesi</h1>
+
+    <select id="technique" class="technique-select">
+        <option value="4-7-8">4-7-8 Tekniği (Derin Rahatlama)</option>
+        <option value="4-4-4-4">Kutu Nefesi (Stres Yönetimi)</option>
+        <option value="4-6">4-6 Nefesi (Kalp Ritmi Düzenleme)</option>
+        <option value="5-5">5-5 Rezonans (Dengeleme)</option>
+    </select>
+
+    <div class="phase-label" id="phase-label">Hazırlan...</div>
+
+    <div class="circle-container">
+        <div class="circle" id="visual-circle"></div>
+        <div class="timer-display" id="timer">0</div>
+    </div>
+
+    <div class="controls">
+        <button id="startBtn" class="btn-start" onclick="startExercise()">Egzersizi Başlat</button>
+        <button id="stopBtn" class="btn-stop" onclick="stopExercise()" disabled>Durdur</button>
+    </div>
+
+    <div class="total-time">
+        Toplam Süre: <span id="total-clock">00:00</span>
+    </div>
+
+    <div id="description-box" class="description-box">
+        </div>
+</div>
+
+<script>
+    const techniques = {
+        '4-7-8': {
+            phases: [
+                { label: 'Nefes Al', duration: 4, scale: 1.6 },
+                { label: 'Tut', duration: 7, scale: 1.6 },
+                { label: 'Nefes Ver', duration: 8, scale: 1.0 }
+            ],
+            info: "<strong>Hazırlık:</strong> Dilinizin ucunu üst ön dişlerinizin arkasındaki dokuya değdirin ve tüm egzersiz boyunca orada tutun.<br><br><strong>Uygulama:</strong> Burnunuzdan sessizce 4 sn nefes alın, 7 sn tutun ve ağzınızdan 'fış' sesi çıkararak 8 sn verin. Bu teknik uykusuzluk ve anksiyete için doğal bir sakinleştiricidir."
+        },
+        '4-4-4-4': {
+            phases: [
+                { label: 'Nefes Al', duration: 4, scale: 1.6 },
+                { label: 'Tut', duration: 4, scale: 1.6 },
+                { label: 'Nefes Ver', duration: 4, scale: 1.0 },
+                { label: 'Bekle', duration: 4, scale: 1.0 }
+            ],
+            info: "<strong>Hazırlık:</strong> Dik oturun ve omuzlarınızı gevşetin. Karnınızdan nefes almaya odaklanın.<br><br><strong>Uygulama:</strong> 4 saniye nefes alın, 4 saniye akciğerler dolu bekleyin, 4 saniye nefes verin ve 4 saniye akciğerler boş bekleyin. Zihni berraklaştırır ve dikkati toplar."
+        },
+        '4-6': {
+            phases: [
+                { label: 'Nefes Al', duration: 4, scale: 1.6 },
+                { label: 'Nefes Ver', duration: 6, scale: 1.0 }
+            ],
+            info: "<strong>Hazırlık:</strong> Rahat bir koltuğa uzanın veya arkaya yaslanın.<br><br><strong>Uygulama:</strong> Burnunuzdan 4 sn nefes alıp, dudaklarınızı büzerek 6 sn boyunca yavaşça verin. Veriş süresinin uzun olması parasempatik sinir sistemini aktive ederek kalp atışınızı yavaşlatır."
+        },
+        '5-5': {
+            phases: [
+                { label: 'Nefes Al', duration: 5, scale: 1.6 },
+                { label: 'Nefes Ver', duration: 5, scale: 1.0 }
+            ],
+            info: "<strong>Hazırlık:</strong> Gözlerinizi kapatın ve sadece nefes akışına odaklanın.<br><br><strong>Uygulama:</strong> 5 saniye al ve 5 saniye ver. Bu ritim dakikada tam 6 nefes demektir ve vücudun biyolojik sistemlerinin uyum içinde çalışmasını (rezonans) sağlar."
+        }
+    };
+
+    let timerInterval, totalInterval, isRunning = false, totalSeconds = 0;
+    const elements = {
+        timer: document.getElementById('timer'),
+        phase: document.getElementById('phase-label'),
+        total: document.getElementById('total-clock'),
+        circle: document.getElementById('visual-circle'),
+        select: document.getElementById('technique'),
+        desc: document.getElementById('description-box'),
+        startBtn: document.getElementById('startBtn'),
+        stopBtn: document.getElementById('stopBtn')
+    };
+
+    // İlk yükleme açıklaması
+    function updateUI() {
+        elements.desc.innerHTML = techniques[elements.select.value].info;
+    }
+    elements.select.addEventListener('change', updateUI);
+    updateUI();
+
+    function toggleMode() {
+        document.body.classList.toggle('dark-mode');
+        const isDark = document.body.classList.contains('dark-mode');
+        document.getElementById('modeBtn').innerText = isDark ? "☀️ Gündüz Modu" : "🌙 Gece Modu";
+    }
+
+    function formatTime(s) {
+        const m = Math.floor(s / 60);
+        const sec = s % 60;
+        return `${m.toString().padStart(2, '0')}:${sec.toString().padStart(2, '0')}`;
+    }
+
+    function startExercise() {
+        if (isRunning) return;
+        isRunning = true;
+        totalSeconds = 0;
+        elements.startBtn.disabled = true;
+        elements.stopBtn.disabled = false;
+        elements.select.disabled = true;
+
+        totalInterval = setInterval(() => {
+            totalSeconds++;
+            elements.total.innerText = formatTime(totalSeconds);
+        }, 1000);
+
+        let currentPhaseIdx = 0;
+        const selected = techniques[elements.select.value];
+
+        function runPhase() {
+            const phase = selected.phases[currentPhaseIdx];
+            elements.phase.innerText = phase.label;
+            let timeLeft = phase.duration;
+            elements.timer.innerText = timeLeft;
+
+            elements.circle.style.transition = `transform ${phase.duration}s linear`;
+            elements.circle.style.transform = `scale(${phase.scale})`;
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                elements.timer.innerText = timeLeft;
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    currentPhaseIdx = (currentPhaseIdx + 1) % selected.phases.length;
+                    runPhase();
+                }
+            }, 1000);
+        }
+        runPhase();
+    }
+
+    function stopExercise() {
+        isRunning = false;
+        clearInterval(timerInterval);
+        clearInterval(totalInterval);
+        elements.startBtn.disabled = false;
+        elements.stopBtn.disabled = true;
+        elements.select.disabled = false;
+        elements.phase.innerText = "Egzersiz Tamamlandı";
+        elements.timer.innerText = "0";
+        elements.circle.style.transition = "transform 0.5s ease-out";
+        elements.circle.style.transform = "scale(1)";
+    }
+</script>
+</body>
+</html>
