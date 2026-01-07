@@ -14,7 +14,6 @@
             --border-color: #dfe6e9;
         }
 
-        /* Gece Modu Renkleri */
         body.dark-mode {
             --bg-color: #1a1a1a;
             --container-bg: #2d2d2d;
@@ -47,7 +46,6 @@
             position: relative;
         }
 
-        /* Gece Modu Butonu */
         .mode-toggle {
             position: absolute;
             top: 20px;
@@ -73,7 +71,6 @@
             margin-bottom: 20px;
             font-size: 1rem;
             outline: none;
-            cursor: pointer;
         }
 
         .circle-container {
@@ -127,12 +124,17 @@
         .btn-stop { background-color: #e74c3c; color: white; }
         button:disabled { background-color: #95a5a6; cursor: not-allowed; opacity: 0.6; }
 
-        .total-time {
-            font-size: 0.9rem;
+        .stats-row {
+            display: flex;
+            justify-content: space-around;
+            font-size: 0.85rem;
             color: var(--desc-color);
             border-top: 1px solid var(--border-color);
             padding-top: 15px;
+            margin-top: 10px;
         }
+
+        .stat-item b { color: var(--text-color); }
 
         .description-box {
             background: rgba(0,0,0,0.03);
@@ -145,11 +147,9 @@
             line-height: 1.5;
         }
 
-        body.dark-mode .description-box {
-            background: rgba(255,255,255,0.05);
-        }
-
+        body.dark-mode .description-box { background: rgba(255,255,255,0.05); }
         .description-box strong { color: var(--primary-color); }
+        .recommendation { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-color); font-style: italic; }
     </style>
 </head>
 <body>
@@ -161,7 +161,7 @@
     <select id="technique" class="technique-select">
         <option value="4-7-8">4-7-8 Tekniği (Derin Rahatlama)</option>
         <option value="4-4-4-4">Kutu Nefesi (Stres Yönetimi)</option>
-        <option value="4-6">4-6 Nefesi (Kalp Ritmi Düzenleme)</option>
+        <option value="4-6">4-6 Nefesi (Sakinleşme)</option>
         <option value="5-5">5-5 Rezonans (Dengeleme)</option>
     </select>
 
@@ -173,16 +173,16 @@
     </div>
 
     <div class="controls">
-        <button id="startBtn" class="btn-start" onclick="startExercise()">Egzersizi Başlat</button>
+        <button id="startBtn" class="btn-start" onclick="startExercise()">Başlat</button>
         <button id="stopBtn" class="btn-stop" onclick="stopExercise()" disabled>Durdur</button>
     </div>
 
-    <div class="total-time">
-        Toplam Süre: <span id="total-clock">00:00</span>
+    <div class="stats-row">
+        <div class="stat-item">Süre: <b id="total-clock">00:00</b></div>
+        <div class="stat-item">Set: <b id="set-count">0</b></div>
     </div>
 
-    <div id="description-box" class="description-box">
-        </div>
+    <div id="description-box" class="description-box"></div>
 </div>
 
 <script>
@@ -193,7 +193,8 @@
                 { label: 'Tut', duration: 7, scale: 1.6 },
                 { label: 'Nefes Ver', duration: 8, scale: 1.0 }
             ],
-            info: "<strong>Hazırlık:</strong> Dilinizin ucunu üst ön dişlerinizin arkasındaki dokuya değdirin ve tüm egzersiz boyunca orada tutun.<br><br><strong>Uygulama:</strong> Burnunuzdan sessizce 4 sn nefes alın, 7 sn tutun ve ağzınızdan 'fış' sesi çıkararak 8 sn verin. Bu teknik uykusuzluk ve anksiyete için doğal bir sakinleştiricidir."
+            info: "<strong>Hazırlık:</strong> Dil ucu ön dişlerin arkasında kalsın. <strong>Uygulama:</strong> 4 sn al, 7 sn tut, 8 sn ver.",
+            recommend: "<strong>Öneri:</strong> Bu tekniği günde 2 kez, her defasında en fazla 4 set ile başlayarak uygulayın. Vücut alıştıkça birkaç hafta sonra 8 sete çıkabilirsiniz. Akşamları uyumadan önce yapılması çok etkilidir."
         },
         '4-4-4-4': {
             phases: [
@@ -202,29 +203,33 @@
                 { label: 'Nefes Ver', duration: 4, scale: 1.0 },
                 { label: 'Bekle', duration: 4, scale: 1.0 }
             ],
-            info: "<strong>Hazırlık:</strong> Dik oturun ve omuzlarınızı gevşetin. Karnınızdan nefes almaya odaklanın.<br><br><strong>Uygulama:</strong> 4 saniye nefes alın, 4 saniye akciğerler dolu bekleyin, 4 saniye nefes verin ve 4 saniye akciğerler boş bekleyin. Zihni berraklaştırır ve dikkati toplar."
+            info: "<strong>Hazırlık:</strong> Dik oturun. <strong>Uygulama:</strong> 4 sn al, 4 sn tut, 4 sn ver, 4 sn bekle.",
+            recommend: "<strong>Öneri:</strong> Zihinsel netlik için günde 5-10 dakika arası uygulanması tavsiye edilir. Özellikle odaklanmanız gereken bir işe başlamadan önce 10 set yapmak performansı artırır."
         },
         '4-6': {
             phases: [
                 { label: 'Nefes Al', duration: 4, scale: 1.6 },
                 { label: 'Nefes Ver', duration: 6, scale: 1.0 }
             ],
-            info: "<strong>Hazırlık:</strong> Rahat bir koltuğa uzanın veya arkaya yaslanın.<br><br><strong>Uygulama:</strong> Burnunuzdan 4 sn nefes alıp, dudaklarınızı büzerek 6 sn boyunca yavaşça verin. Veriş süresinin uzun olması parasempatik sinir sistemini aktive ederek kalp atışınızı yavaşlatır."
+            info: "<strong>Hazırlık:</strong> Omuzları gevşetin. <strong>Uygulama:</strong> 4 sn al, 6 sn yavaşça ver.",
+            recommend: "<strong>Öneri:</strong> Stres anlarında anlık rahatlama için en az 10-15 set (yaklaşık 2-3 dakika) yapılması önerilir. Sinir sistemini hızlıca yatıştırır."
         },
         '5-5': {
             phases: [
                 { label: 'Nefes Al', duration: 5, scale: 1.6 },
                 { label: 'Nefes Ver', duration: 5, scale: 1.0 }
             ],
-            info: "<strong>Hazırlık:</strong> Gözlerinizi kapatın ve sadece nefes akışına odaklanın.<br><br><strong>Uygulama:</strong> 5 saniye al ve 5 saniye ver. Bu ritim dakikada tam 6 nefes demektir ve vücudun biyolojik sistemlerinin uyum içinde çalışmasını (rezonans) sağlar."
+            info: "<strong>Hazırlık:</strong> Gözleri kapatın. <strong>Uygulama:</strong> 5 sn al, 5 sn ver.",
+            recommend: "<strong>Öneri:</strong> Biyolojik denge (kalp-nefes uyumu) için idealdir. Maksimum fayda için sabahları veya gün içinde kendinizi yorgun hissettiğinizde 10-20 dakika arası yapılması önerilir."
         }
     };
 
-    let timerInterval, totalInterval, isRunning = false, totalSeconds = 0;
+    let timerInterval, totalInterval, isRunning = false, totalSeconds = 0, completedSets = 0;
     const elements = {
         timer: document.getElementById('timer'),
         phase: document.getElementById('phase-label'),
         total: document.getElementById('total-clock'),
+        sets: document.getElementById('set-count'),
         circle: document.getElementById('visual-circle'),
         select: document.getElementById('technique'),
         desc: document.getElementById('description-box'),
@@ -232,9 +237,9 @@
         stopBtn: document.getElementById('stopBtn')
     };
 
-    // İlk yükleme açıklaması
     function updateUI() {
-        elements.desc.innerHTML = techniques[elements.select.value].info;
+        const tech = techniques[elements.select.value];
+        elements.desc.innerHTML = `${tech.info}<div class="recommendation">${tech.recommend}</div>`;
     }
     elements.select.addEventListener('change', updateUI);
     updateUI();
@@ -255,6 +260,9 @@
         if (isRunning) return;
         isRunning = true;
         totalSeconds = 0;
+        completedSets = 0;
+        elements.total.innerText = "00:00";
+        elements.sets.innerText = "0";
         elements.startBtn.disabled = true;
         elements.stopBtn.disabled = false;
         elements.select.disabled = true;
@@ -268,6 +276,7 @@
         const selected = techniques[elements.select.value];
 
         function runPhase() {
+            if (!isRunning) return;
             const phase = selected.phases[currentPhaseIdx];
             elements.phase.innerText = phase.label;
             let timeLeft = phase.duration;
@@ -282,7 +291,15 @@
 
                 if (timeLeft <= 0) {
                     clearInterval(timerInterval);
-                    currentPhaseIdx = (currentPhaseIdx + 1) % selected.phases.length;
+                    currentPhaseIdx++;
+                    
+                    // Set tamamlandığında
+                    if (currentPhaseIdx >= selected.phases.length) {
+                        currentPhaseIdx = 0;
+                        completedSets++;
+                        elements.sets.innerText = completedSets;
+                    }
+                    
                     runPhase();
                 }
             }, 1000);
