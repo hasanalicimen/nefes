@@ -38,18 +38,18 @@
         .container {
             text-align: center;
             background: var(--container-bg);
-            padding: 2.5rem;
+            padding: 2rem;
             border-radius: 24px;
             box-shadow: 0 15px 35px rgba(0,0,0,0.1);
             width: 90%;
-            max-width: 450px;
+            max-width: 480px;
             position: relative;
         }
 
         .mode-toggle {
             position: absolute;
-            top: 20px;
-            right: 20px;
+            top: 15px;
+            right: 15px;
             cursor: pointer;
             background: none;
             border: 1px solid var(--border-color);
@@ -59,7 +59,7 @@
             font-size: 0.8rem;
         }
 
-        h1 { margin-top: 0; font-weight: 300; font-size: 1.8rem; }
+        h1 { margin-top: 10px; font-weight: 300; font-size: 1.6rem; }
 
         .technique-select {
             width: 100%;
@@ -68,16 +68,16 @@
             border: 1px solid var(--border-color);
             background: var(--container-bg);
             color: var(--text-color);
-            margin-bottom: 20px;
+            margin-bottom: 15px;
             font-size: 1rem;
             outline: none;
         }
 
         .circle-container {
             position: relative;
-            width: 180px;
-            height: 180px;
-            margin: 20px auto;
+            width: 160px;
+            height: 160px;
+            margin: 15px auto;
             display: flex;
             justify-content: center;
             align-items: center;
@@ -103,15 +103,15 @@
             font-size: 1.4rem;
             color: var(--primary-color);
             font-weight: 600;
-            height: 40px;
+            height: 35px;
             margin-bottom: 5px;
         }
 
-        .controls { margin: 20px 0; }
+        .controls { margin: 15px 0; }
         
         .controls button {
-            padding: 12px 35px;
-            font-size: 1rem;
+            padding: 12px 30px;
+            font-size: 1.1rem;
             border: none;
             border-radius: 30px;
             cursor: pointer;
@@ -122,25 +122,36 @@
 
         .btn-start { background-color: #2ecc71; color: white; }
         .btn-stop { background-color: #e74c3c; color: white; }
-        button:disabled { background-color: #95a5a6; cursor: not-allowed; opacity: 0.6; }
 
+        /* İSTATİSTİK ALANI GÜNCELLEMESİ (3 KAT BÜYÜTÜLDÜ) */
         .stats-row {
             display: flex;
             justify-content: space-around;
-            font-size: 0.85rem;
-            color: var(--desc-color);
-            border-top: 1px solid var(--border-color);
-            padding-top: 15px;
-            margin-top: 10px;
+            border-top: 2px solid var(--border-color);
+            padding-top: 20px;
+            margin-top: 20px;
         }
 
-        .stat-item b { color: var(--text-color); }
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            font-size: 0.9rem; /* Etiket boyutu */
+            color: var(--desc-color);
+        }
+
+        .stat-value {
+            font-size: 2.7rem; /* Değer boyutu (Yaklaşık 3 kat büyütüldü) */
+            font-weight: 800;
+            color: var(--text-color);
+            line-height: 1;
+        }
 
         .description-box {
             background: rgba(0,0,0,0.03);
             padding: 15px;
             border-radius: 12px;
-            margin-top: 20px;
+            margin-top: 25px;
             text-align: left;
             font-size: 0.85rem;
             color: var(--desc-color);
@@ -178,8 +189,14 @@
     </div>
 
     <div class="stats-row">
-        <div class="stat-item">Süre: <b id="total-clock">00:00</b></div>
-        <div class="stat-item">Set: <b id="set-count">0</b></div>
+        <div class="stat-item">
+            TOPLAM SÜRE
+            <span class="stat-value" id="total-clock">00:00</span>
+        </div>
+        <div class="stat-item">
+            SET SAYISI
+            <span class="stat-value" id="set-count">0</span>
+        </div>
     </div>
 
     <div id="description-box" class="description-box"></div>
@@ -194,7 +211,7 @@
                 { label: 'Nefes Ver', duration: 8, scale: 1.0 }
             ],
             info: "<strong>Hazırlık:</strong> Dil ucu ön dişlerin arkasında kalsın. <strong>Uygulama:</strong> 4 sn al, 7 sn tut, 8 sn ver.",
-            recommend: "<strong>Öneri:</strong> Bu tekniği günde 2 kez, her defasında en fazla 4 set ile başlayarak uygulayın. Vücut alıştıkça birkaç hafta sonra 8 sete çıkabilirsiniz. Akşamları uyumadan önce yapılması çok etkilidir."
+            recommend: "<strong>Öneri:</strong> Bu tekniği günde 2 kez, en fazla 4 set ile başlayarak uygulayın. Uyku öncesi için harikadır."
         },
         '4-4-4-4': {
             phases: [
@@ -204,7 +221,7 @@
                 { label: 'Bekle', duration: 4, scale: 1.0 }
             ],
             info: "<strong>Hazırlık:</strong> Dik oturun. <strong>Uygulama:</strong> 4 sn al, 4 sn tut, 4 sn ver, 4 sn bekle.",
-            recommend: "<strong>Öneri:</strong> Zihinsel netlik için günde 5-10 dakika arası uygulanması tavsiye edilir. Özellikle odaklanmanız gereken bir işe başlamadan önce 10 set yapmak performansı artırır."
+            recommend: "<strong>Öneri:</strong> Zihinsel odaklanma için 5-10 dakika uygulayın. İş öncesi zihni berraklaştırır."
         },
         '4-6': {
             phases: [
@@ -212,7 +229,7 @@
                 { label: 'Nefes Ver', duration: 6, scale: 1.0 }
             ],
             info: "<strong>Hazırlık:</strong> Omuzları gevşetin. <strong>Uygulama:</strong> 4 sn al, 6 sn yavaşça ver.",
-            recommend: "<strong>Öneri:</strong> Stres anlarında anlık rahatlama için en az 10-15 set (yaklaşık 2-3 dakika) yapılması önerilir. Sinir sistemini hızlıca yatıştırır."
+            recommend: "<strong>Öneri:</strong> Kaygı anlarında 15 set yapılması önerilir. Sinir sistemini hızlıca yatıştırır."
         },
         '5-5': {
             phases: [
@@ -220,7 +237,7 @@
                 { label: 'Nefes Ver', duration: 5, scale: 1.0 }
             ],
             info: "<strong>Hazırlık:</strong> Gözleri kapatın. <strong>Uygulama:</strong> 5 sn al, 5 sn ver.",
-            recommend: "<strong>Öneri:</strong> Biyolojik denge (kalp-nefes uyumu) için idealdir. Maksimum fayda için sabahları veya gün içinde kendinizi yorgun hissettiğinizde 10-20 dakika arası yapılması önerilir."
+            recommend: "<strong>Öneri:</strong> Biyolojik denge için idealdir. Sabahları 10-20 dakika yapılması sağlığınız için çok faydalıdır."
         }
     };
 
@@ -292,14 +309,11 @@
                 if (timeLeft <= 0) {
                     clearInterval(timerInterval);
                     currentPhaseIdx++;
-                    
-                    // Set tamamlandığında
                     if (currentPhaseIdx >= selected.phases.length) {
                         currentPhaseIdx = 0;
                         completedSets++;
                         elements.sets.innerText = completedSets;
                     }
-                    
                     runPhase();
                 }
             }, 1000);
