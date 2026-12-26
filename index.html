@@ -161,12 +161,50 @@
         body.dark-mode .description-box { background: rgba(255,255,255,0.05); }
         .description-box strong { color: var(--primary-color); }
         .recommendation { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border-color); font-style: italic; }
+
+        /* SAYFA GEÇİŞİ */
+        .page-nav { display: flex; gap: 8px; margin: 30px 0 10px; }
+
+        .page-nav a {
+            flex: 1;
+            padding: 10px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            color: var(--text-color);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .page-nav a[aria-current="page"] {
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+        }
+
+        /* YÜRÜME SAYFASI */
+        #page-yurume { --walk-color: var(--primary-color); }
+        #page-yurume.brisk { --walk-color: #e67e22; }
+        #page-yurume .phase-label { color: var(--walk-color); }
+        #page-yurume .circle-container { width: 200px; height: 200px; }
+        #page-yurume .timer-display { font-variant-numeric: tabular-nums; }
+
+        .walk-ring { position: absolute; inset: 0; transform: rotate(-90deg); }
+        .walk-ring circle { fill: none; stroke-width: 8; stroke: var(--border-color); }
+        .walk-ring .walk-progress { stroke: var(--walk-color); stroke-linecap: round; }
+
+        .walk-next { font-size: 0.9rem; color: var(--desc-color); min-height: 1.3em; }
     </style>
 </head>
 <body>
 
 <div class="container">
     <button class="mode-toggle" onclick="toggleMode()" id="modeBtn">🌙 Gece Modu</button>
+
+    <nav class="page-nav">
+        <a href="#nefes" id="nav-nefes">Nefes</a>
+        <a href="#yurume" id="nav-yurume">Yürüme</a>
+    </nav>
+
+    <section id="page-nefes">
     <h1>Zihin Nefesi</h1>
 
     <select id="technique" class="technique-select">
@@ -200,6 +238,53 @@
     </div>
 
     <div id="description-box" class="description-box"></div>
+    </section>
+
+    <section id="page-yurume" class="brisk" hidden>
+        <h1>Yürüme</h1>
+
+        <select id="walk-sets" class="technique-select" aria-label="Set sayısı">
+            <option value="1">1 set (6 dakika)</option>
+            <option value="2">2 set (12 dakika)</option>
+            <option value="3">3 set (18 dakika)</option>
+            <option value="4">4 set (24 dakika)</option>
+            <option value="5" selected>5 set (30 dakika)</option>
+        </select>
+
+        <div class="phase-label" id="walk-phase" aria-live="polite"></div>
+
+        <div class="circle-container">
+            <svg class="walk-ring" viewBox="0 0 200 200" aria-hidden="true">
+                <circle cx="100" cy="100" r="94"></circle>
+                <circle class="walk-progress" id="walk-progress" cx="100" cy="100" r="94" pathLength="100" stroke-dasharray="100 100"></circle>
+            </svg>
+            <div class="timer-display" id="walk-timer">3:00</div>
+        </div>
+
+        <div class="walk-next" id="walk-next"></div>
+
+        <div class="controls">
+            <button id="walkStartBtn" class="btn-start" onclick="toggleWalk()">Başlat</button>
+            <button id="walkResetBtn" class="btn-stop" onclick="resetWalk()" disabled>Sıfırla</button>
+        </div>
+
+        <div class="stats-row">
+            <div class="stat-item">
+                TOPLAM SÜRE
+                <span class="stat-value" id="walk-total">00:00</span>
+            </div>
+            <div class="stat-item">
+                TAMAMLANAN SET
+                <span class="stat-value" id="walk-set-count">0/5</span>
+            </div>
+        </div>
+
+        <div class="description-box">
+            <strong>Uygulama:</strong> 3 dakika tempolu, 3 dakika hafif yürüyün; ikisi birlikte 1 set eder.
+            Tempolu bölümde konuşmak zorlaşmalı, hafif bölümde rahatça konuşabilmelisiniz.
+            <div class="recommendation"><strong>İpucu:</strong> Tempo değişince sesli uyarı verilir. Uyarıları duymak için sayfayı ve ekranı açık tutun.</div>
+        </div>
+    </section>
 </div>
 
 <script>
@@ -333,6 +418,172 @@
         elements.circle.style.transition = "transform 0.5s ease-out";
         elements.circle.style.transform = "scale(1)";
     }
+
+    // --- Sayfa geçişi ---
+    function showPage() {
+        const current = location.hash === '#yurume' ? 'yurume' : 'nefes';
+        ['nefes', 'yurume'].forEach(name => {
+            document.getElementById(`page-${name}`).hidden = name !== current;
+            const link = document.getElementById(`nav-${name}`);
+            if (name === current) link.setAttribute('aria-current', 'page');
+            else link.removeAttribute('aria-current');
+        });
+        window.scrollTo(0, 0);
+    }
+    window.addEventListener('hashchange', showPage);
+    showPage();
+
+    // --- Yürüme sayacı ---
+    const WALK_PHASE_MS = 3 * 60 * 1000;
+    const walkPhases = [
+        { label: 'Tempolu Yürü', name: 'Tempolu yürüyüş', brisk: true, tones: [880, 880] },
+        { label: 'Hafif Yürü', name: 'Hafif yürüyüş', brisk: false, tones: [440] }
+    ];
+    const walkEl = {
+        page: document.getElementById('page-yurume'),
+        sets: document.getElementById('walk-sets'),
+        phase: document.getElementById('walk-phase'),
+        timer: document.getElementById('walk-timer'),
+        progress: document.getElementById('walk-progress'),
+        next: document.getElementById('walk-next'),
+        total: document.getElementById('walk-total'),
+        setCount: document.getElementById('walk-set-count'),
+        startBtn: document.getElementById('walkStartBtn'),
+        resetBtn: document.getElementById('walkResetBtn')
+    };
+
+    // state: 'idle' | 'running' | 'paused' | 'done'
+    const walk = { state: 'idle', elapsed: 0, startedAt: 0, phaseIdx: 0, interval: null, audio: null, wakeLock: null };
+
+    // Süre saatten hesaplanır; tarayıcı arka planda zamanlayıcıyı yavaşlatsa da sayaç kaymaz.
+    function walkElapsed() {
+        return walk.state === 'running' ? walk.elapsed + Date.now() - walk.startedAt : walk.elapsed;
+    }
+
+    function walkPhaseCount() {
+        return Number(walkEl.sets.value) * walkPhases.length;
+    }
+
+    function setText(el, text) {
+        if (el.textContent !== text) el.textContent = text;
+    }
+
+    function renderWalk() {
+        const elapsed = walkElapsed();
+        const phaseCount = walkPhaseCount();
+        const done = walk.state === 'done';
+        const idx = Math.min(Math.floor(elapsed / WALK_PHASE_MS), phaseCount - 1);
+        const phase = walkPhases[idx % walkPhases.length];
+        const remaining = (idx + 1) * WALK_PHASE_MS - elapsed;
+        const secondsLeft = Math.ceil(remaining / 1000);
+        const isLast = idx === phaseCount - 1;
+
+        walkEl.page.classList.toggle('brisk', phase.brisk);
+        setText(walkEl.phase, done ? 'Egzersiz Tamamlandı' :
+            walk.state === 'paused' ? 'Duraklatıldı' :
+            walk.state === 'idle' ? 'Hazırlan...' : phase.label);
+        setText(walkEl.timer, `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}`);
+        walkEl.progress.setAttribute('stroke-dasharray', `${remaining / WALK_PHASE_MS * 100} 100`);
+        walkEl.progress.style.visibility = remaining > 0 ? 'visible' : 'hidden';
+        setText(walkEl.next, done ? 'Tebrikler!' :
+            walk.state === 'idle' ? `İlk bölüm: ${walkPhases[0].name}` :
+            isLast ? 'Son bölüm' : `Sıradaki: ${walkPhases[(idx + 1) % walkPhases.length].name}`);
+        setText(walkEl.total, formatTime(Math.floor(elapsed / 1000)));
+        setText(walkEl.setCount, `${Math.floor(elapsed / (WALK_PHASE_MS * walkPhases.length))}/${walkEl.sets.value}`);
+
+        setText(walkEl.startBtn, walk.state === 'running' ? 'Duraklat' : walk.state === 'paused' ? 'Devam Et' : 'Başlat');
+        walkEl.resetBtn.disabled = walk.state === 'idle';
+        walkEl.sets.disabled = walk.state === 'running' || walk.state === 'paused';
+    }
+
+    function walkAlert(tones) {
+        if (navigator.vibrate) navigator.vibrate(tones.map(() => [300, 150]).flat());
+        const ctx = walk.audio;
+        if (!ctx) return;
+        ctx.resume().then(() => {
+            tones.forEach((freq, i) => {
+                const start = ctx.currentTime + i * 0.35;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.frequency.value = freq;
+                gain.gain.setValueAtTime(0.4, start);
+                gain.gain.exponentialRampToValueAtTime(0.001, start + 0.3);
+                osc.connect(gain).connect(ctx.destination);
+                osc.start(start);
+                osc.stop(start + 0.3);
+            });
+        }).catch(() => {});
+    }
+
+    // Yürürken ekranın kapanmasını engeller (destekleyen tarayıcılarda).
+    async function requestWakeLock() {
+        if (!('wakeLock' in navigator) || walk.wakeLock) return;
+        try {
+            const lock = await navigator.wakeLock.request('screen');
+            if (walk.state !== 'running' || walk.wakeLock) return lock.release();
+            walk.wakeLock = lock;
+            lock.addEventListener('release', () => { if (walk.wakeLock === lock) walk.wakeLock = null; });
+        } catch (e) { /* izin verilmezse sayaç yine çalışır */ }
+    }
+
+    function haltWalk(state, elapsed) {
+        clearInterval(walk.interval);
+        walk.state = state;
+        walk.elapsed = elapsed;
+        if (walk.wakeLock) walk.wakeLock.release();
+        walk.wakeLock = null;
+    }
+
+    function tickWalk() {
+        const elapsed = walkElapsed();
+        const totalMs = walkPhaseCount() * WALK_PHASE_MS;
+        if (elapsed >= totalMs) {
+            haltWalk('done', totalMs);
+            walkAlert([660, 880, 1100]);
+        } else {
+            const idx = Math.floor(elapsed / WALK_PHASE_MS);
+            if (idx !== walk.phaseIdx) {
+                walk.phaseIdx = idx;
+                walkAlert(walkPhases[idx % walkPhases.length].tones);
+            }
+        }
+        renderWalk();
+    }
+
+    function toggleWalk() {
+        if (walk.state === 'running') {
+            haltWalk('paused', walkElapsed());
+        } else {
+            const isNew = walk.state !== 'paused';
+            if (isNew) {
+                walk.elapsed = 0;
+                walk.phaseIdx = 0;
+            }
+            walk.state = 'running';
+            walk.startedAt = Date.now();
+            walk.interval = setInterval(tickWalk, 200);
+            // Tarayıcılar sese yalnızca kullanıcı dokunuşundan sonra izin verir.
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!walk.audio && AudioCtx) walk.audio = new AudioCtx();
+            if (isNew) walkAlert(walkPhases[0].tones);
+            requestWakeLock();
+        }
+        renderWalk();
+    }
+
+    function resetWalk() {
+        haltWalk('idle', 0);
+        renderWalk();
+    }
+
+    walkEl.sets.addEventListener('change', resetWalk);
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && walk.state === 'running') {
+            tickWalk();
+            if (walk.state === 'running') requestWakeLock();
+        }
+    });
+    renderWalk();
 </script>
 </body>
 </html>
