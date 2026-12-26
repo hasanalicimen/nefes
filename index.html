@@ -4,6 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Zihin Nefesi - Profesyonel Egzersiz</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="icons/icon-180.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Zihin Nefesi">
+    <meta name="theme-color" content="#f8fafc">
     <style>
         :root {
             --bg-color: #f8fafc;
@@ -321,6 +326,10 @@
             <div class="recommendation"><strong>Bileklik:</strong> Mi Fitness veya Zepp Life'ta uygulama bildirimlerini açıp listeden <span id="band-app">Chrome'u</span> seçin. Tempo değişince telefona gelen bildirim bilekliğe iletilir.</div>
         </div>
     </section>
+
+    <div id="ios-install" class="description-box" hidden>
+        <strong>iPhone'a yükleme:</strong> Bu sayfayı Safari'de açın, <strong>Paylaş</strong> düğmesine dokunup <strong>Ana Ekrana Ekle</strong>'yi seçin. Uygulama gibi açılır ve internetsiz de çalışır.
+    </div>
 </div>
 
 <script>
@@ -386,6 +395,7 @@
         document.body.classList.toggle('dark-mode');
         const isDark = document.body.classList.contains('dark-mode');
         if (native) native.setDark(isDark);
+        document.querySelector('meta[name="theme-color"]').content = isDark ? '#1a1a1a' : '#f8fafc';
         document.getElementById('modeBtn').innerText = isDark ? "☀️ Gündüz Modu" : "🌙 Gece Modu";
     }
 
@@ -473,6 +483,10 @@
     // --- Yürüme sayacı ---
     // Android uygulamasında (android/) uyarıları yerel servis verir; tarayıcıda native null'dır.
     const native = window.NefesAndroid || null;
+    const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); // iPad kendini Mac olarak tanıtır
+    const isInstalled = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+    const notifySource = native || isIOS ? 'Zihin Nefesi' : 'Chrome';
     const WALK_PHASE_MS = native ? native.phaseMs() : 3 * 60 * 1000;
     const walkPhases = [
         { label: 'Tempolu Yürü', name: 'Tempolu yürüyüş', brisk: true, tones: [880, 880] },
@@ -574,6 +588,9 @@
             });
             return granted ? '' : 'Bildirim izni verilmedi. Telefonun ayarlarından bu uygulamanın bildirimlerine izin verin.';
         }
+        if (isIOS && !isInstalled) {
+            return 'iPhone\'da bildirim için önce uygulamayı Ana Ekrana Ekle ile yükleyip oradan açın.';
+        }
         if (!window.isSecureContext || !('serviceWorker' in navigator) || !('Notification' in window)) {
             return 'Bu tarayıcıda veya adreste bildirim desteklenmiyor. Sayfayı HTTPS adresinden Chrome ile açın.';
         }
@@ -616,7 +633,7 @@
         try {
             const problem = await prepareNotify();
             if (!problem) await sendNotify('Test bildirimi', 'Bilekliğiniz titrediyse hazırsınız.');
-            setText(notifyEl.status, problem || `Bildirim gönderildi. Bileklik titremediyse bileklik uygulamasında ${native ? 'Zihin Nefesi' : 'Chrome'} bildirimlerini açın.`);
+            setText(notifyEl.status, problem || `Bildirim gönderildi. Bileklik titremediyse bileklik uygulamasında ${notifySource} bildirimlerini açın.`);
         } catch (e) {
             setText(notifyEl.status, 'Bildirim gönderilemedi.');
         }
@@ -734,6 +751,14 @@
         }
         if (s.state === 'running') walk.interval = setInterval(tickWalk, 200);
         renderWalk();
+    }
+    if (isIOS) {
+        document.getElementById('walk-tip').textContent = 'Tempo değişince sesli uyarı verilir. Sessiz modu kapatın, sayfayı ve ekranı açık tutun; ekran kilitlenirse uyarı gelmez.';
+        document.getElementById('band-app').textContent = 'Zihin Nefesi\'ni';
+        document.getElementById('ios-install').hidden = isInstalled;
+    }
+    if (!native && window.isSecureContext && 'serviceWorker' in navigator && location.protocol !== 'file:') {
+        navigator.serviceWorker.register('sw.js').catch(() => {}); // internetsiz kullanım
     }
     if (native) {
         document.getElementById('walk-tip').textContent = 'Tempo değişince sesli ve titreşimli uyarı verilir. Ekranı kilitleyebilirsiniz, sayaç çalışmaya devam eder.';
