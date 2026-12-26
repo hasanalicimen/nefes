@@ -193,6 +193,10 @@
 
         .walk-next { font-size: 0.9rem; color: var(--desc-color); min-height: 1.3em; }
 
+        .walk-sets { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 15px; }
+        .walk-sets .technique-select { width: 90px; margin: 0; text-align: center; box-sizing: border-box; }
+        .walk-sets span { color: var(--desc-color); min-width: 5.5em; text-align: left; }
+
         .walk-notify {
             display: flex;
             flex-wrap: wrap;
@@ -270,13 +274,11 @@
     <section id="page-yurume" class="brisk" hidden>
         <h1>Yürüme</h1>
 
-        <select id="walk-sets" class="technique-select" aria-label="Set sayısı">
-            <option value="1">1 set (6 dakika)</option>
-            <option value="2">2 set (12 dakika)</option>
-            <option value="3">3 set (18 dakika)</option>
-            <option value="4">4 set (24 dakika)</option>
-            <option value="5" selected>5 set (30 dakika)</option>
-        </select>
+        <div class="walk-sets">
+            <label for="walk-sets">Set sayısı</label>
+            <input type="number" id="walk-sets" class="technique-select" inputmode="numeric" min="1" max="20" step="1" value="5">
+            <span id="walk-duration"></span>
+        </div>
 
         <div class="phase-label" id="walk-phase" aria-live="polite"></div>
 
@@ -476,6 +478,7 @@
     const walkEl = {
         page: document.getElementById('page-yurume'),
         sets: document.getElementById('walk-sets'),
+        duration: document.getElementById('walk-duration'),
         phase: document.getElementById('walk-phase'),
         timer: document.getElementById('walk-timer'),
         progress: document.getElementById('walk-progress'),
@@ -487,7 +490,7 @@
     };
 
     // state: 'idle' | 'running' | 'paused' | 'done'
-    const walk = { state: 'idle', elapsed: 0, startedAt: 0, phaseIdx: 0, interval: null, audio: null, wakeLock: null };
+    const walk = { state: 'idle', sets: 5, elapsed: 0, startedAt: 0, phaseIdx: 0, interval: null, audio: null, wakeLock: null };
 
     // Süre saatten hesaplanır; tarayıcı arka planda zamanlayıcıyı yavaşlatsa da sayaç kaymaz.
     function walkElapsed() {
@@ -495,7 +498,7 @@
     }
 
     function walkPhaseCount() {
-        return Number(walkEl.sets.value) * walkPhases.length;
+        return walk.sets * walkPhases.length;
     }
 
     function setText(el, text) {
@@ -523,7 +526,8 @@
             walk.state === 'idle' ? `İlk bölüm: ${walkPhases[0].name}` :
             isLast ? 'Son bölüm' : `Sıradaki: ${walkPhases[(idx + 1) % walkPhases.length].name}`);
         setText(walkEl.total, formatTime(Math.floor(elapsed / 1000)));
-        setText(walkEl.setCount, `${Math.floor(elapsed / (WALK_PHASE_MS * walkPhases.length))}/${walkEl.sets.value}`);
+        setText(walkEl.setCount, `${Math.floor(elapsed / (WALK_PHASE_MS * walkPhases.length))}/${walk.sets}`);
+        setText(walkEl.duration, `${phaseCount * WALK_PHASE_MS / 60000} dakika`);
 
         setText(walkEl.startBtn, walk.state === 'running' ? 'Duraklat' : walk.state === 'paused' ? 'Devam Et' : 'Başlat');
         walkEl.resetBtn.disabled = walk.state === 'idle';
@@ -677,13 +681,28 @@
         renderWalk();
     }
 
-    walkEl.sets.addEventListener('change', resetWalk);
+    // Yazarken yalnızca geçerli değerler uygulanır; alandan çıkınca değer 1-20 arasına düzeltilir.
+    function setWalkSets(sets) {
+        if (sets === walk.sets) return;
+        walk.sets = sets;
+        resetWalk();
+    }
+    walkEl.sets.addEventListener('input', () => {
+        const sets = walkEl.sets.valueAsNumber;
+        if (Number.isInteger(sets) && sets >= 1 && sets <= 20) setWalkSets(sets);
+    });
+    walkEl.sets.addEventListener('change', () => {
+        const sets = walkEl.sets.valueAsNumber;
+        if (!Number.isNaN(sets)) setWalkSets(Math.min(20, Math.max(1, Math.round(sets))));
+        walkEl.sets.value = walk.sets;
+    });
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible' && walk.state === 'running') {
             tickWalk();
             if (walk.state === 'running') requestWakeLock();
         }
     });
+    walkEl.sets.value = walk.sets;
     renderWalk();
 </script>
 </body>
