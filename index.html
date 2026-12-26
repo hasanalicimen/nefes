@@ -481,8 +481,11 @@
     showPage();
 
     // --- Yürüme sayacı ---
-    // Android uygulamasında (android/) uyarıları yerel servis verir; tarayıcıda native null'dır.
-    const native = window.NefesAndroid || null;
+    // Uygulamalarda (android/, ios/) yerel köprü; tarayıcıda null.
+    // Android'de bütün uyarıları yerel servis verir. iOS'ta bildirimler önceden zamanlanır, sayfa açıkken bip sesini sayfa çalar.
+    const native = window.NefesAndroid || window.NefesIOS || null;
+    const nativeIOS = Boolean(native && native.platform === 'ios');
+    const pagePlaysSound = !native || nativeIOS;
     const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
         (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); // iPad kendini Mac olarak tanıtır
     const isInstalled = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
@@ -552,7 +555,7 @@
     }
 
     function walkAlert(tones) {
-        if (native) return;
+        if (!pagePlaysSound) return;
         if (navigator.vibrate) navigator.vibrate(tones.map(() => [300, 150]).flat());
         const ctx = walk.audio;
         if (!ctx) return;
@@ -675,7 +678,8 @@
             if (idx !== walk.phaseIdx) {
                 walk.phaseIdx = idx;
                 const phase = walkPhases[idx % walkPhases.length];
-                walkAlert(phase.tones);
+                // iOS'ta ekran kilitliyken geçen değişimi bildirim zaten duyurdu; dönünce geç bip çalınmaz.
+                if (!nativeIOS || elapsed - idx * WALK_PHASE_MS < 2000) walkAlert(phase.tones);
                 notifyWalk(phase.label, '3 dakika');
             }
         }
@@ -697,13 +701,14 @@
             walk.interval = setInterval(tickWalk, 200);
             // Tarayıcılar sese yalnızca kullanıcı dokunuşundan sonra izin verir.
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            if (!native && !walk.audio && AudioCtx) walk.audio = new AudioCtx();
+            if (pagePlaysSound && !walk.audio && AudioCtx) walk.audio = new AudioCtx();
             if (isNew) {
                 walkAlert(walkPhases[0].tones);
                 notifyWalk(walkPhases[0].label, '3 dakika');
             }
             requestWakeLock();
             if (native) native.start(walk.elapsed, walk.sets, notifyEl.toggle.checked);
+            if (nativeIOS) prepareNotify().then(problem => setText(notifyEl.status, problem));
         }
         renderWalk();
     }
@@ -745,6 +750,7 @@
         walk.state = s.state;
         walk.elapsed = s.elapsed;
         walk.startedAt = Date.now();
+        walk.phaseIdx = Math.floor(s.elapsed / WALK_PHASE_MS);
         if (s.state !== 'idle') {
             walk.sets = s.sets;
             walkEl.sets.value = s.sets;
@@ -752,7 +758,7 @@
         if (s.state === 'running') walk.interval = setInterval(tickWalk, 200);
         renderWalk();
     }
-    if (isIOS) {
+    if (isIOS && !native) {
         document.getElementById('walk-tip').textContent = 'Tempo değişince sesli uyarı verilir. Sessiz modu kapatın, sayfayı ve ekranı açık tutun; ekran kilitlenirse uyarı gelmez.';
         document.getElementById('band-app').textContent = 'Zihin Nefesi\'ni';
         document.getElementById('ios-install').hidden = isInstalled;
@@ -763,6 +769,7 @@
     if (native) {
         document.getElementById('walk-tip').textContent = 'Tempo değişince sesli ve titreşimli uyarı verilir. Ekranı kilitleyebilirsiniz, sayaç çalışmaya devam eder.';
         document.getElementById('band-app').textContent = 'Zihin Nefesi\'ni';
+        if (nativeIOS) notifyEl.toggle.parentNode.style.display = 'none'; // iOS'ta bildirimler hep açıktır
         syncNative();
         if (walk.state !== 'idle') location.replace('#yurume');
     }
