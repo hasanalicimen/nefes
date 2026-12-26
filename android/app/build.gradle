@@ -1,0 +1,38 @@
+plugins { id 'com.android.application' }
+
+// Hızlı deneme için bölüm süresi kısaltılabilir: gradlew assembleRelease -PphaseSeconds=10
+def testPhase = project.findProperty('phaseSeconds')
+
+// Web sayfası tek kaynaktan gelir: repo kökündeki index.html
+def webDir = layout.buildDirectory.dir('web')
+def copyWeb = tasks.register('copyWeb', Copy) {
+    from(rootProject.file('../index.html'))
+    into(webDir)
+}
+
+android {
+    namespace = 'io.github.hasanalicimen.nefes'
+    compileSdk { version = release(37) }
+    buildToolsVersion = '36.0.0'
+
+    defaultConfig {
+        applicationId = 'io.github.hasanalicimen.nefes'
+        minSdk = 26
+        targetSdk = 36
+        versionCode = 1
+        versionName = '1.0'
+        if (testPhase) applicationIdSuffix = '.deneme'
+        buildConfigField 'long', 'PHASE_MS', "${(testPhase ?: '180') as int}000L"
+    }
+    buildFeatures { buildConfig = true }
+    sourceSets { main { assets.srcDir(webDir.get().asFile) } }
+    buildTypes {
+        release { signingConfig = signingConfigs.debug } // Play Store için ayrı bir anahtar gerekir
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+tasks.named('preBuild') { dependsOn copyWeb }

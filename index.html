@@ -317,8 +317,8 @@
         <div class="description-box">
             <strong>Uygulama:</strong> 3 dakika tempolu, 3 dakika hafif yürüyün; ikisi birlikte 1 set eder.
             Tempolu bölümde konuşmak zorlaşmalı, hafif bölümde rahatça konuşabilmelisiniz.
-            <div class="recommendation"><strong>İpucu:</strong> Tempo değişince sesli uyarı verilir. Uyarıları duymak için sayfayı ve ekranı açık tutun.</div>
-            <div class="recommendation"><strong>Bileklik:</strong> Mi Fitness veya Zepp Life'ta uygulama bildirimlerini açıp listeden Chrome'u seçin. Tempo değişince telefona gelen bildirim bilekliğe iletilir.</div>
+            <div class="recommendation"><strong>İpucu:</strong> <span id="walk-tip">Tempo değişince sesli uyarı verilir. Uyarıları duymak için sayfayı ve ekranı açık tutun.</span></div>
+            <div class="recommendation"><strong>Bileklik:</strong> Mi Fitness veya Zepp Life'ta uygulama bildirimlerini açıp listeden <span id="band-app">Chrome'u</span> seçin. Tempo değişince telefona gelen bildirim bilekliğe iletilir.</div>
         </div>
     </section>
 </div>
@@ -385,6 +385,7 @@
     function toggleMode() {
         document.body.classList.toggle('dark-mode');
         const isDark = document.body.classList.contains('dark-mode');
+        if (native) native.setDark(isDark);
         document.getElementById('modeBtn').innerText = isDark ? "☀️ Gündüz Modu" : "🌙 Gece Modu";
     }
 
@@ -470,7 +471,9 @@
     showPage();
 
     // --- Yürüme sayacı ---
-    const WALK_PHASE_MS = 3 * 60 * 1000;
+    // Android uygulamasında (android/) uyarıları yerel servis verir; tarayıcıda native null'dır.
+    const native = window.NefesAndroid || null;
+    const WALK_PHASE_MS = native ? native.phaseMs() : 3 * 60 * 1000;
     const walkPhases = [
         { label: 'Tempolu Yürü', name: 'Tempolu yürüyüş', brisk: true, tones: [880, 880] },
         { label: 'Hafif Yürü', name: 'Hafif yürüyüş', brisk: false, tones: [440] }
@@ -535,6 +538,7 @@
     }
 
     function walkAlert(tones) {
+        if (native) return;
         if (navigator.vibrate) navigator.vibrate(tones.map(() => [300, 150]).flat());
         const ctx = walk.audio;
         if (!ctx) return;
@@ -563,6 +567,13 @@
 
     // Bildirim gönderilebiliyorsa boş metin, gönderilemiyorsa nedenini döndürür.
     async function prepareNotify() {
+        if (native) {
+            const granted = await new Promise(resolve => {
+                window.onNotifyPermission = resolve;
+                native.requestNotify();
+            });
+            return granted ? '' : 'Bildirim izni verilmedi. Telefonun ayarlarından bu uygulamanın bildirimlerine izin verin.';
+        }
         if (!window.isSecureContext || !('serviceWorker' in navigator) || !('Notification' in window)) {
             return 'Bu tarayıcıda veya adreste bildirim desteklenmiyor. Sayfayı HTTPS adresinden Chrome ile açın.';
         }
@@ -574,6 +585,7 @@
     }
 
     async function sendNotify(title, body) {
+        if (native) return native.notify(title, body);
         const reg = await navigator.serviceWorker.ready;
         // Eskisi güncellenmez, kapatılıp yenisi açılır: bileklik her seferinde yeni bildirim görsün.
         (await reg.getNotifications()).forEach(n => n.close());
@@ -581,7 +593,7 @@
     }
 
     function notifyWalk(title, body) {
-        if (!notifyEl.toggle.checked) return;
+        if (native || !notifyEl.toggle.checked) return;
         sendNotify(title, body).catch(() => setText(notifyEl.status, 'Bildirim gönderilemedi.'));
     }
 
@@ -597,13 +609,14 @@
         }
         setText(notifyEl.status, problem);
         saveNotify(notifyEl.toggle.checked);
+        if (native) native.setNotify(notifyEl.toggle.checked);
     });
 
     notifyEl.testBtn.addEventListener('click', async () => {
         try {
             const problem = await prepareNotify();
             if (!problem) await sendNotify('Test bildirimi', 'Bilekliğiniz titrediyse hazırsınız.');
-            setText(notifyEl.status, problem || 'Bildirim gönderildi. Bileklik titremediyse bileklik uygulamasında Chrome bildirimlerini açın.');
+            setText(notifyEl.status, problem || `Bildirim gönderildi. Bileklik titremediyse bileklik uygulamasında ${native ? 'Zihin Nefesi' : 'Chrome'} bildirimlerini açın.`);
         } catch (e) {
             setText(notifyEl.status, 'Bildirim gönderilemedi.');
         }
@@ -611,12 +624,12 @@
 
     try {
         notifyEl.toggle.checked = localStorage.getItem(NOTIFY_KEY) === '1' &&
-            'Notification' in window && Notification.permission === 'granted';
+            (native ? native.canNotify() : 'Notification' in window && Notification.permission === 'granted');
     } catch (e) { /* varsayılan: kapalı */ }
 
     // Yürürken ekranın kapanmasını engeller (destekleyen tarayıcılarda).
     async function requestWakeLock() {
-        if (!('wakeLock' in navigator) || walk.wakeLock) return;
+        if (native || !('wakeLock' in navigator) || walk.wakeLock) return;
         try {
             const lock = await navigator.wakeLock.request('screen');
             if (walk.state !== 'running' || walk.wakeLock) return lock.release();
@@ -655,6 +668,7 @@
     function toggleWalk() {
         if (walk.state === 'running') {
             haltWalk('paused', walkElapsed());
+            if (native) native.pause();
         } else {
             const isNew = walk.state !== 'paused';
             if (isNew) {
@@ -666,18 +680,20 @@
             walk.interval = setInterval(tickWalk, 200);
             // Tarayıcılar sese yalnızca kullanıcı dokunuşundan sonra izin verir.
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            if (!walk.audio && AudioCtx) walk.audio = new AudioCtx();
+            if (!native && !walk.audio && AudioCtx) walk.audio = new AudioCtx();
             if (isNew) {
                 walkAlert(walkPhases[0].tones);
                 notifyWalk(walkPhases[0].label, '3 dakika');
             }
             requestWakeLock();
+            if (native) native.start(walk.elapsed, walk.sets, notifyEl.toggle.checked);
         }
         renderWalk();
     }
 
     function resetWalk() {
         haltWalk('idle', 0);
+        if (native) native.reset();
         renderWalk();
     }
 
@@ -697,12 +713,34 @@
         walkEl.sets.value = walk.sets;
     });
     document.addEventListener('visibilitychange', () => {
+        if (native && document.visibilityState === 'visible') syncNative();
         if (document.visibilityState === 'visible' && walk.state === 'running') {
             tickWalk();
             if (walk.state === 'running') requestWakeLock();
         }
     });
     walkEl.sets.value = walk.sets;
+
+    // Servis sayfa kapalıyken de sürer; sayfa açılınca sayaç ona göre ayarlanır.
+    function syncNative() {
+        const s = JSON.parse(native.state());
+        clearInterval(walk.interval);
+        walk.state = s.state;
+        walk.elapsed = s.elapsed;
+        walk.startedAt = Date.now();
+        if (s.state !== 'idle') {
+            walk.sets = s.sets;
+            walkEl.sets.value = s.sets;
+        }
+        if (s.state === 'running') walk.interval = setInterval(tickWalk, 200);
+        renderWalk();
+    }
+    if (native) {
+        document.getElementById('walk-tip').textContent = 'Tempo değişince sesli ve titreşimli uyarı verilir. Ekranı kilitleyebilirsiniz, sayaç çalışmaya devam eder.';
+        document.getElementById('band-app').textContent = 'Zihin Nefesi\'ni';
+        syncNative();
+        if (walk.state !== 'idle') location.replace('#yurume');
+    }
     renderWalk();
 </script>
 </body>
