@@ -192,6 +192,33 @@
         .walk-ring .walk-progress { stroke: var(--walk-color); stroke-linecap: round; }
 
         .walk-next { font-size: 0.9rem; color: var(--desc-color); min-height: 1.3em; }
+
+        .walk-notify {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-top: 20px;
+            text-align: left;
+            font-size: 0.95rem;
+        }
+
+        .walk-notify label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+        .walk-notify input { width: 20px; height: 20px; margin: 0; accent-color: var(--primary-color); }
+
+        .walk-notify button {
+            padding: 8px 14px;
+            border-radius: 15px;
+            border: 1px solid var(--border-color);
+            background: none;
+            color: var(--text-color);
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+
+        .walk-notify-status { flex-basis: 100%; font-size: 0.85rem; color: var(--desc-color); }
+        .walk-notify-status:empty { display: none; }
     </style>
 </head>
 <body>
@@ -279,10 +306,17 @@
             </div>
         </div>
 
+        <div class="walk-notify">
+            <label><input type="checkbox" id="walk-notify"> Bileklik bildirimi</label>
+            <button type="button" id="walkTestBtn">Test bildirimi</button>
+            <div class="walk-notify-status" id="walk-notify-status" role="status"></div>
+        </div>
+
         <div class="description-box">
             <strong>Uygulama:</strong> 3 dakika tempolu, 3 dakika hafif yürüyün; ikisi birlikte 1 set eder.
             Tempolu bölümde konuşmak zorlaşmalı, hafif bölümde rahatça konuşabilmelisiniz.
             <div class="recommendation"><strong>İpucu:</strong> Tempo değişince sesli uyarı verilir. Uyarıları duymak için sayfayı ve ekranı açık tutun.</div>
+            <div class="recommendation"><strong>Bileklik:</strong> Mi Fitness veya Zepp Life'ta uygulama bildirimlerini açıp listeden Chrome'u seçin. Tempo değişince telefona gelen bildirim bilekliğe iletilir.</div>
         </div>
     </section>
 </div>
@@ -515,6 +549,67 @@
         }).catch(() => {});
     }
 
+    // --- Bileklik bildirimi: telefona bildirim gönderilir, bileklik uygulaması bunu bilekliğe iletir ---
+    const NOTIFY_KEY = 'walkNotify';
+    const notifyEl = {
+        toggle: document.getElementById('walk-notify'),
+        testBtn: document.getElementById('walkTestBtn'),
+        status: document.getElementById('walk-notify-status')
+    };
+
+    // Bildirim gönderilebiliyorsa boş metin, gönderilemiyorsa nedenini döndürür.
+    async function prepareNotify() {
+        if (!window.isSecureContext || !('serviceWorker' in navigator) || !('Notification' in window)) {
+            return 'Bu tarayıcıda veya adreste bildirim desteklenmiyor. Sayfayı HTTPS adresinden Chrome ile açın.';
+        }
+        if (await Notification.requestPermission() !== 'granted') {
+            return 'Bildirim izni verilmedi. Tarayıcının site ayarlarından bildirimlere izin verin.';
+        }
+        await navigator.serviceWorker.register('sw.js');
+        return '';
+    }
+
+    async function sendNotify(title, body) {
+        const reg = await navigator.serviceWorker.ready;
+        // Eskisi güncellenmez, kapatılıp yenisi açılır: bileklik her seferinde yeni bildirim görsün.
+        (await reg.getNotifications()).forEach(n => n.close());
+        await reg.showNotification(title, { body, tag: `yurume-${Date.now()}`, vibrate: [300, 150, 300] });
+    }
+
+    function notifyWalk(title, body) {
+        if (!notifyEl.toggle.checked) return;
+        sendNotify(title, body).catch(() => setText(notifyEl.status, 'Bildirim gönderilemedi.'));
+    }
+
+    function saveNotify(on) {
+        try { localStorage.setItem(NOTIFY_KEY, on ? '1' : '0'); } catch (e) { /* tercih hatırlanmaz */ }
+    }
+
+    notifyEl.toggle.addEventListener('change', async () => {
+        let problem = '';
+        if (notifyEl.toggle.checked) {
+            problem = await prepareNotify().catch(() => 'Bildirim açılamadı.');
+            if (problem) notifyEl.toggle.checked = false;
+        }
+        setText(notifyEl.status, problem);
+        saveNotify(notifyEl.toggle.checked);
+    });
+
+    notifyEl.testBtn.addEventListener('click', async () => {
+        try {
+            const problem = await prepareNotify();
+            if (!problem) await sendNotify('Test bildirimi', 'Bilekliğiniz titrediyse hazırsınız.');
+            setText(notifyEl.status, problem || 'Bildirim gönderildi. Bileklik titremediyse bileklik uygulamasında Chrome bildirimlerini açın.');
+        } catch (e) {
+            setText(notifyEl.status, 'Bildirim gönderilemedi.');
+        }
+    });
+
+    try {
+        notifyEl.toggle.checked = localStorage.getItem(NOTIFY_KEY) === '1' &&
+            'Notification' in window && Notification.permission === 'granted';
+    } catch (e) { /* varsayılan: kapalı */ }
+
     // Yürürken ekranın kapanmasını engeller (destekleyen tarayıcılarda).
     async function requestWakeLock() {
         if (!('wakeLock' in navigator) || walk.wakeLock) return;
@@ -540,11 +635,14 @@
         if (elapsed >= totalMs) {
             haltWalk('done', totalMs);
             walkAlert([660, 880, 1100]);
+            notifyWalk('Egzersiz Tamamlandı', 'Tebrikler!');
         } else {
             const idx = Math.floor(elapsed / WALK_PHASE_MS);
             if (idx !== walk.phaseIdx) {
                 walk.phaseIdx = idx;
-                walkAlert(walkPhases[idx % walkPhases.length].tones);
+                const phase = walkPhases[idx % walkPhases.length];
+                walkAlert(phase.tones);
+                notifyWalk(phase.label, '3 dakika');
             }
         }
         renderWalk();
@@ -565,7 +663,10 @@
             // Tarayıcılar sese yalnızca kullanıcı dokunuşundan sonra izin verir.
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
             if (!walk.audio && AudioCtx) walk.audio = new AudioCtx();
-            if (isNew) walkAlert(walkPhases[0].tones);
+            if (isNew) {
+                walkAlert(walkPhases[0].tones);
+                notifyWalk(walkPhases[0].label, '3 dakika');
+            }
             requestWakeLock();
         }
         renderWalk();
